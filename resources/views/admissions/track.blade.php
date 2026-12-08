@@ -3,10 +3,10 @@
 
 @section('content')
 <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-    <h1 class="text-xl font-bold text-slate-900 mb-2">Application Tracking Portal</h1>
+    <h1 class="text-xl font-bold text-slate-900 mb-2">{{ $college?->name ?? 'Uptoware Campus' }} &mdash; Application Tracking Portal</h1>
     <p class="text-xs text-slate-500 mb-4">Enter your Application Number (e.g. <code class="bg-slate-100 px-1 rounded">APP-2026-1001</code>) to check verification, merit rank, and admission status.</p>
 
-    <form method="GET" action="{{ route('admission.track') }}" class="flex gap-2 mb-6">
+    <form method="GET" action="{{ isset($college) && $college?->slug ? route('admission.track.slug', $college->slug) : route('admission.track') }}" class="flex gap-2 mb-6">
         <input type="text" name="application_no" value="{{ request('application_no') }}" placeholder="Enter Application Number..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Track Status</button>
     </form>

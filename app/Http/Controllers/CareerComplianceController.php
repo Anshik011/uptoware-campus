@@ -13,7 +13,10 @@ use App\Models\ScholarshipApplication;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use App\Models\Scopes\TenantScope;
+use App\Services\PdfService;
+use App\Support\SequenceGenerator;
+use App\Support\TenantContext;
 use Illuminate\View\View;
 
 class CareerComplianceController extends Controller
@@ -99,6 +102,28 @@ class CareerComplianceController extends Controller
         return back()->with('success', "Scholarship application {$status}.");
     }
 
+    public function updateScholarship(Request $request, Scholarship $scholarship): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'amount' => 'required|numeric|min:0',
+            'eligibility_criteria' => 'nullable|string|max:255',
+        ]);
+        $scholarship->update($data);
+
+        return back()->with('success', 'Scholarship scheme updated.');
+    }
+
+    public function deleteScholarship(Scholarship $scholarship): RedirectResponse
+    {
+        if (ScholarshipApplication::where('scholarship_id', $scholarship->id)->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete scholarship scheme with existing applications.']);
+        }
+        $scholarship->delete();
+
+        return back()->with('success', 'Scholarship scheme deleted.');
+    }
+
     // Module 23: Certificates & QR Verification
     public function certificates(): View
     {
@@ -116,13 +141,14 @@ class CareerComplianceController extends Controller
             'remarks' => 'nullable|string',
         ]);
 
+        $collegeId = app(TenantContext::class)->getCollegeId();
         $cert = Certificate::create([
-            'certificate_no' => 'CERT-' . strtoupper(substr($data['certificate_type'], 0, 3)) . '-' . date('Y') . '-' . rand(100, 999),
+            'certificate_no' => SequenceGenerator::format('CERT-' . strtoupper(substr($data['certificate_type'], 0, 3)), 'certificate', $collegeId, 4),
             'student_id' => $data['student_id'],
             'certificate_type' => $data['certificate_type'],
             'issue_date' => now()->toDateString(),
             'status' => 'Issued',
-            'verification_token' => Str::random(32),
+            'verification_token' => \Illuminate\Support\Str::random(32),
             'remarks' => $data['remarks'] ?? null,
         ]);
 
@@ -131,14 +157,27 @@ class CareerComplianceController extends Controller
 
     public function printCertificate(Certificate $certificate): View
     {
+        $this->authorize('view', $certificate);
         $certificate->load('student.course.department.college.campus');
 
         return view('certificates.print', compact('certificate'));
     }
 
+    public function printCertificatePdf(Certificate $certificate, PdfService $pdf)
+    {
+        $this->authorize('view', $certificate);
+        $certificate->load('student.course.department.college.campus');
+        $qrDataUri = $pdf->qrDataUri(route('certificates.verify', $certificate->verification_token), 110);
+
+        return $pdf->download('pdf.certificate', compact('certificate', 'qrDataUri'), "certificate_{$certificate->certificate_no}.pdf");
+    }
+
     public function verifyCertificate(string $token): View
     {
-        $certificate = Certificate::with('student.course.department.college')->where('verification_token', $token)->first();
+        $certificate = Certificate::withoutGlobalScope(TenantScope::class)
+            ->with('student.course.department.college')
+            ->where('verification_token', $token)
+            ->first();
 
         return view('certificates.verify', compact('certificate', 'token'));
     }
@@ -161,7 +200,8 @@ class CareerComplianceController extends Controller
             'subject' => 'required|string|max:255',
             'description' => 'required|string',
         ]);
-        $data['ticket_no'] = 'GRV-' . date('Y') . '-' . rand(100, 999);
+        $collegeId = app(TenantContext::class)->getCollegeId();
+        $data['ticket_no'] = SequenceGenerator::format('GRV', 'grievance', $collegeId, 4);
         $data['is_confidential'] = $request->boolean('is_confidential');
         Grievance::create($data);
 

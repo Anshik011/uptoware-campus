@@ -11,10 +11,18 @@ use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\StudentGuardian;
 use App\Models\User;
+use App\Services\PdfService;
+use App\Support\SequenceGenerator;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentController extends Controller
 {
@@ -34,10 +42,12 @@ class StudentController extends Controller
             $query->where('status', $request->status);
         }
 
-        $students = $query->get();
+        $students = $query->paginate(25)->withQueryString();
         $courses = Course::all();
         $departments = Department::all();
-        $colleges = College::all();
+        $colleges = Auth::user()->isPlatformAdmin()
+            ? College::all()
+            : College::where('id', Auth::user()->college_id)->get();
         $sections = ClassSection::with('course')->get();
 
         return view('students.index', compact('students', 'courses', 'departments', 'colleges', 'sections'));
@@ -47,7 +57,7 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'college_id' => 'required|exists:colleges,id',
-            'department_id' => 'required|exists:departments,id',
+            'department_id' => 'nullable|exists:departments,id',
             'course_id' => 'required|exists:courses,id',
             'current_semester' => 'required|integer|min:1|max:10',
             'class_section_id' => 'nullable|exists:class_sections,id',
@@ -65,58 +75,85 @@ class StudentController extends Controller
             'guardian_phone' => 'nullable|string|max:20',
         ]);
 
+        $actor = Auth::user();
+        $collegeId = $actor->isPlatformAdmin()
+            ? (int) $data['college_id']
+            : (int) ($actor->college_id ?? app(TenantContext::class)->getCollegeId());
+
+        $college = College::findOrFail($collegeId);
+        $prefix = strtoupper($college->student_id_prefix ?: 'UC');
         $studentRole = Role::where('slug', 'student')->first();
-        $user = User::firstOrCreate(
-            ['email' => $data['email']],
-            [
-                'name' => $data['full_name'],
-                'password' => Hash::make('password'),
-                'role_id' => $studentRole?->id,
-                'college_id' => $data['college_id'],
+        $tempPassword = null;
+
+        $student = DB::transaction(function () use ($data, $collegeId, $prefix, $studentRole, &$tempPassword): Student {
+            $user = User::where('email', $data['email'])->first();
+            if (! $user) {
+                $tempPassword = Str::password(12);
+                $user = User::create([
+                    'name' => $data['full_name'],
+                    'email' => $data['email'],
+                    'password' => Hash::make($tempPassword),
+                    'role_id' => $studentRole?->id,
+                    'college_id' => $collegeId,
+                    'phone' => $data['phone'],
+                    'status' => 'Active',
+                    'must_change_password' => true,
+                ]);
+            }
+
+            $seq = SequenceGenerator::next('student_id', $collegeId);
+            $padded3 = str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+            $padded4 = str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+
+            $student = Student::create([
+                'user_id' => $user->id,
+                'college_id' => $collegeId,
+                'department_id' => $data['department_id'],
+                'course_id' => $data['course_id'],
+                'current_semester' => $data['current_semester'],
+                'class_section_id' => $data['class_section_id'] ?? null,
+                'unique_student_id' => $prefix . date('y') . 'ST' . $padded3,
+                'admission_number' => SequenceGenerator::format('ADM', 'admission_no', $collegeId, 4),
+                'registration_number' => 'REG-' . date('Y') . '-' . $padded4,
+                'roll_number' => 'R-' . $padded3,
+                'full_name' => $data['full_name'],
+                'email' => $data['email'],
                 'phone' => $data['phone'],
-            ]
-        );
-
-        $seq = Student::count() + 1;
-        $student = Student::create([
-            'user_id' => $user->id,
-            'college_id' => $data['college_id'],
-            'department_id' => $data['department_id'],
-            'course_id' => $data['course_id'],
-            'current_semester' => $data['current_semester'],
-            'class_section_id' => $data['class_section_id'] ?? null,
-            'unique_student_id' => 'VV' . date('y') . 'ST' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
-            'admission_number' => 'ADM-' . date('Y') . '-' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
-            'registration_number' => 'REG-' . date('Y') . '-' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
-            'roll_number' => 'R-' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
-            'full_name' => $data['full_name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'],
-            'dob' => $data['dob'] ?? null,
-            'gender' => $data['gender'],
-            'category' => $data['category'],
-            'blood_group' => $data['blood_group'] ?? null,
-            'permanent_address' => $data['permanent_address'] ?? null,
-            'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
-            'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
-            'admission_date' => now()->toDateString(),
-            'status' => 'Active',
-        ]);
-
-        if (! empty($data['guardian_name'])) {
-            StudentGuardian::create([
-                'student_id' => $student->id,
-                'relation' => 'Father',
-                'name' => $data['guardian_name'],
-                'phone' => $data['guardian_phone'] ?? $data['phone'],
+                'dob' => $data['dob'] ?? null,
+                'gender' => $data['gender'],
+                'category' => $data['category'],
+                'blood_group' => $data['blood_group'] ?? null,
+                'permanent_address' => $data['permanent_address'] ?? null,
+                'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
+                'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
+                'admission_date' => now()->toDateString(),
+                'status' => 'Active',
             ]);
+
+            if (! empty($data['guardian_name'])) {
+                StudentGuardian::create([
+                    'college_id' => $collegeId,
+                    'student_id' => $student->id,
+                    'relation' => 'Father',
+                    'name' => $data['guardian_name'],
+                    'phone' => $data['guardian_phone'] ?? $data['phone'],
+                ]);
+            }
+
+            return $student;
+        });
+
+        $msg = "Student {$student->full_name} ({$student->unique_student_id}) enrolled.";
+        if ($tempPassword !== null) {
+            $msg .= " Temporary password (shown once): {$tempPassword}";
         }
 
-        return back()->with('success', "Student {$student->full_name} ({$student->unique_student_id}) enrolled.");
+        return back()->with('success', $msg);
     }
 
     public function show(Student $student): View
     {
+        $this->authorize('view', $student);
         $student->load([
             'college',
             'department',
@@ -154,25 +191,50 @@ class StudentController extends Controller
     {
         $request->validate([
             'document_type' => 'required|string|max:80',
-            'document_file' => 'required|file|max:5120',
+            'document_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
-        $path = $request->file('document_file')->store('students/documents', 'public');
+        $path = $request->file('document_file')->store('students/documents', 'local');
         StudentDocument::create([
+            'college_id' => $student->college_id,
             'student_id' => $student->id,
             'document_type' => $request->document_type,
             'file_path' => $path,
             'is_verified' => true,
         ]);
 
-        return back()->with('success', 'Student document uploaded and verified.');
+        return back()->with('success', 'Student document uploaded securely.');
+    }
+
+    public function downloadDocument(StudentDocument $document): StreamedResponse
+    {
+        $student = $document->student;
+        if (! $student) {
+            abort(404);
+        }
+
+        $this->authorize('viewDocument', $student);
+
+        if (! Storage::disk('local')->exists($document->file_path)) {
+            abort(404, 'Document file not found.');
+        }
+
+        return Storage::disk('local')->response($document->file_path);
     }
 
     public function idCard(Student $student): View
     {
+        $this->authorize('view', $student);
         $student->load(['college.campus', 'department', 'course']);
 
         return view('students.id_card', compact('student'));
     }
-}
 
+    public function idCardPdf(Student $student, PdfService $pdf)
+    {
+        $this->authorize('view', $student);
+        $student->load(['college.campus', 'department', 'course']);
+
+        return $pdf->download('pdf.id_card', compact('student'), "id_card_{$student->unique_student_id}.pdf");
+    }
+}

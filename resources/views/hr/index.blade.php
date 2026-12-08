@@ -10,6 +10,17 @@
         <select name="college_id" class="rounded border border-slate-300 px-3 py-2">@foreach($colleges as $col)<option value="{{ $col->id }}">{{ $col->code }}</option>@endforeach</select>
         <select name="department_id" class="rounded border border-slate-300 px-3 py-2"><option value="">Department</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->code }}</option>@endforeach</select>
         <select name="employee_type" class="rounded border border-slate-300 px-3 py-2"><option>Faculty</option><option>Non-Teaching</option><option>Admin</option></select>
+        <select name="role" class="rounded border border-slate-300 px-3 py-2">
+            <option value="">Role (Auto)</option>
+            <option value="staff">Staff</option>
+            <option value="faculty">Faculty</option>
+            <option value="accountant">Accountant</option>
+            <option value="librarian">Librarian</option>
+            <option value="institution_admin">Institution Admin</option>
+            @if(auth()->user()->isPlatformAdmin())
+                <option value="super_admin">Platform Super Admin</option>
+            @endif
+        </select>
         <input type="text" name="designation" placeholder="Designation *" required class="rounded border border-slate-300 px-3 py-2">
         <input type="text" name="full_name" placeholder="Full Name *" required class="rounded border border-slate-300 px-3 py-2">
         <input type="email" name="email" placeholder="Email *" required class="rounded border border-slate-300 px-3 py-2">

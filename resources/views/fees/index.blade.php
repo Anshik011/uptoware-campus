@@ -24,7 +24,16 @@
 
 <div class="grid lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-x-auto">
-        <div class="p-4 border-b border-slate-200 font-semibold text-sm">Student Fee Ledgers &amp; Collection</div>
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold text-sm">Student Fee Ledgers &amp; Collection</span>
+            <div class="flex items-center gap-2 text-xs">
+                <form method="GET" class="flex gap-1">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search student/receipt..." class="rounded border border-slate-300 px-2.5 py-1">
+                    <button class="px-3 py-1 rounded bg-slate-800 text-white">Filter</button>
+                </form>
+                <a href="{{ route('fees.export_register', ['month' => now()->month, 'year' => now()->year]) }}" class="px-3 py-1 rounded bg-emerald-600 text-white font-semibold">CA/Tally Fee CSV</a>
+            </div>
+        </div>
         <table class="w-full text-left text-xs">
             <thead class="bg-slate-50 border-b text-slate-600">
                 <tr><th class="p-3">Student</th><th class="p-3">Total / Concession</th><th class="p-3">Paid / Balance</th><th class="p-3">Collect Payment</th></tr>

@@ -10,9 +10,12 @@
     <div class="bg-white p-4 rounded-xl border border-slate-200"><div class="text-xs text-slate-500">Fee Balance</div><div class="text-2xl font-bold text-slate-900">₹{{ number_format($student->feeAccounts->sum('balance_amount')) }}</div><div class="text-[11px] text-slate-400">Current Session</div></div>
     <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
         <div class="text-xs text-slate-500">Quick Downloads</div>
-        <div class="flex gap-2 mt-2 text-xs">
-            <a href="{{ route('students.id_card', $student) }}" target="_blank" class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-medium">ID Card</a>
-            <a href="{{ route('exams.marksheet', $student) }}" target="_blank" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-medium">Marksheet</a>
+        <div class="flex flex-wrap gap-2 mt-2 text-xs">
+            <a href="{{ route('students.id_card.pdf', $student) }}" class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-medium">ID Card PDF</a>
+            <a href="{{ route('exams.marksheet.pdf', $student) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-medium">Marksheet PDF</a>
+            @if($razorpayIntegration?->razorpay_enabled && $razorpayIntegration?->razorpay_key_id && $student->feeAccounts->sum('balance_amount') > 0)
+                <button type="button" onclick="alert('Razorpay Checkout Ready (Key: {{ $razorpayIntegration->razorpay_key_id }})')" class="px-2.5 py-1 rounded bg-amber-500 text-white font-semibold">Pay Now via Razorpay</button>
+            @endif
         </div>
     </div>
 </div>
@@ -34,7 +37,6 @@
         <h3 class="text-sm font-semibold text-slate-900 mb-3">Submit LMS Assignment</h3>
         <form method="POST" action="{{ route('portal.student.submit') }}" class="space-y-2.5 text-xs">
             @csrf
-            <input type="hidden" name="student_id" value="{{ $student->id }}">
             <select name="lms_assignment_id" class="w-full rounded border border-slate-300 px-3 py-2">@foreach($assignments as $a)<option value="{{ $a->id }}">{{ $a->subject->code ?? '' }} - {{ $a->title }} (Due {{ $a->due_date }})</option>@endforeach</select>
             <input type="text" name="submission_url" placeholder="Submission Link / Drive / GitHub URL *" required class="w-full rounded border border-slate-300 px-3 py-2">
             <input type="text" name="submission_notes" placeholder="Notes..." class="w-full rounded border border-slate-300 px-3 py-2">

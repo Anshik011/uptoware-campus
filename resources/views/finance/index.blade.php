@@ -10,7 +10,10 @@
 </div>
 
 <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
-    <h3 class="text-sm font-semibold text-slate-900 mb-3">Post Financial Voucher (Payment / Receipt / Contra / Journal)</h3>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="text-sm font-semibold text-slate-900">Post Financial Voucher (Payment / Receipt / Contra / Journal)</h3>
+        <a href="{{ route('finance.export_register', ['month' => now()->month, 'year' => now()->year]) }}" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-semibold">CA/Tally Voucher &amp; GST/TDS CSV</a>
+    </div>
     <form method="POST" action="{{ route('finance.vouchers.store') }}" class="grid md:grid-cols-4 gap-3 text-xs">
         @csrf
         <select name="voucher_type" class="rounded border border-slate-300 px-3 py-2"><option>Payment</option><option>Receipt</option><option>Contra</option><option>Journal</option></select>

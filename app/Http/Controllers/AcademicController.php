@@ -47,10 +47,10 @@ class AcademicController extends Controller
     public function storeCourse(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'department_id' => 'required|exists:departments,id',
+            'department_id' => 'nullable|exists:departments,id',
             'code' => 'required|string|max:20|unique:courses,code',
             'name' => 'required|string|max:255',
-            'level' => 'required|in:Undergraduate,Postgraduate,Diploma,Certificate',
+            'level' => 'required|in:Pre-Primary,Primary,Middle,Secondary,Senior Secondary,Undergraduate,Postgraduate,Diploma,Certificate',
             'duration_years' => 'required|integer|min:1|max:6',
             'total_semesters' => 'required|integer|min:1|max:12',
             'total_credits' => 'required|integer|min:10|max:300',
@@ -165,5 +165,91 @@ class AcademicController extends Controller
         TimetableSlot::create($data);
 
         return back()->with('success', 'Timetable slot scheduled with zero conflicts.');
+    }
+
+    public function updateDepartment(Request $request, Department $department): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'hod_name' => 'nullable|string|max:255',
+        ]);
+        $department->update($data);
+
+        return back()->with('success', "Department {$department->code} updated.");
+    }
+
+    public function deleteDepartment(Department $department): RedirectResponse
+    {
+        if ($department->courses()->exists() || $department->students()->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete department with linked courses or students.']);
+        }
+        $department->delete();
+
+        return back()->with('success', 'Department deleted.');
+    }
+
+    public function updateCourse(Request $request, Course $course): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'intake_capacity' => 'required|integer|min:5|max:500',
+            'cutoff_percentage' => 'required|numeric|min:0|max:100',
+        ]);
+        $course->update($data);
+
+        return back()->with('success', "Course {$course->code} updated.");
+    }
+
+    public function deleteCourse(Course $course): RedirectResponse
+    {
+        if (\App\Models\Student::where('course_id', $course->id)->exists() || \App\Models\FeeStructure::where('course_id', $course->id)->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete course linked to students or fee structures.']);
+        }
+        $course->delete();
+
+        return back()->with('success', 'Course deleted.');
+    }
+
+    public function updateSubject(Request $request, Subject $subject): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'credits' => 'required|numeric|min:1|max:20',
+            'semester' => 'required|integer|min:1|max:12',
+        ]);
+        $subject->update($data);
+
+        return back()->with('success', "Subject {$subject->code} updated.");
+    }
+
+    public function deleteSubject(Subject $subject): RedirectResponse
+    {
+        if (\App\Models\ExamMark::where('subject_id', $subject->id)->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete subject with recorded exam marks.']);
+        }
+        $subject->delete();
+
+        return back()->with('success', 'Subject deleted.');
+    }
+
+    public function updateSection(Request $request, ClassSection $section): RedirectResponse
+    {
+        $data = $request->validate([
+            'section_name' => 'required|string|max:20',
+            'room_no' => 'nullable|string|max:30',
+        ]);
+        $section->update($data);
+
+        return back()->with('success', 'Class section updated.');
+    }
+
+    public function deleteSection(ClassSection $section): RedirectResponse
+    {
+        if (\App\Models\Student::where('class_section_id', $section->id)->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete class section with enrolled students.']);
+        }
+        $section->delete();
+
+        return back()->with('success', 'Class section deleted.');
     }
 }

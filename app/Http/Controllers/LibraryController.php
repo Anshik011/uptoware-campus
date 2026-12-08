@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\LibraryBook;
 use App\Models\LibraryIssue;
 use App\Models\User;
+use App\Support\SequenceGenerator;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,10 +18,13 @@ class LibraryController extends Controller
         $books = LibraryBook::when($request->filled('search'), function ($q) use ($request) {
             $s = $request->search;
             $q->where('title', 'like', "%{$s}%")->orWhere('author', 'like', "%{$s}%")->orWhere('isbn', 'like', "%{$s}%");
-        })->latest()->get();
+        })->latest()->paginate(25, ['*'], 'books_page')->withQueryString();
 
-        $issues = LibraryIssue::with(['book', 'user'])->latest()->get();
-        $members = User::whereHas('role', fn ($q) => $q->whereIn('slug', ['student', 'faculty']))->get();
+        $issues = LibraryIssue::with(['book', 'user'])->latest()->paginate(25, ['*'], 'issues_page')->withQueryString();
+        $collegeId = app(TenantContext::class)->getCollegeId();
+        $members = User::whereHas('role', fn ($q) => $q->whereIn('slug', ['student', 'faculty']))
+            ->when($collegeId, fn ($q) => $q->where('college_id', $collegeId))
+            ->get();
 
         return view('library.index', compact('books', 'issues', 'members'));
     }
@@ -39,10 +44,36 @@ class LibraryController extends Controller
             'total_copies' => 'required|integer|min:1|max:500',
         ]);
         $data['available_copies'] = $data['total_copies'];
-        $data['barcode'] = 'LIB' . rand(10000, 99999);
+        $collegeId = app(TenantContext::class)->getCollegeId();
+        $data['barcode'] = SequenceGenerator::format('LIB', 'library_barcode', $collegeId, 5, false);
         LibraryBook::create($data);
 
         return back()->with('success', 'Book added to library catalogue.');
+    }
+
+    public function updateBook(Request $request, LibraryBook $book): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'author' => 'required|string|max:255',
+            'rack_location' => 'nullable|string|max:40',
+            'total_copies' => 'required|integer|min:1|max:500',
+        ]);
+        $issued = max(0, $book->total_copies - $book->available_copies);
+        $data['available_copies'] = max(0, $data['total_copies'] - $issued);
+        $book->update($data);
+
+        return back()->with('success', 'Book updated.');
+    }
+
+    public function deleteBook(LibraryBook $book): RedirectResponse
+    {
+        if (LibraryIssue::where('library_book_id', $book->id)->whereIn('status', ['Issued', 'Overdue'])->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete book with active issued copies.']);
+        }
+        $book->delete();
+
+        return back()->with('success', 'Book removed from catalogue.');
     }
 
     public function issueBook(Request $request): RedirectResponse

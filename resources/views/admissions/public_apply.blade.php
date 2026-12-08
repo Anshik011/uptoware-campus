@@ -4,12 +4,17 @@
 @section('content')
 <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
     <div class="border-b border-slate-200 pb-4 mb-6">
-        <h1 class="text-2xl font-bold text-slate-900">Online Admission Application Form (2026-27)</h1>
+        <h1 class="text-2xl font-bold text-slate-900">
+            {{ $college?->name ?? $currentCollege?->name ?? 'Uptoware Campus' }} &mdash; Online Admission Form (2026-27)
+        </h1>
         <p class="text-sm text-slate-500 mt-1">NEP 2020 &amp; CBCS Programmes &bull; Application Fee: ₹500 (UPI / Card / NetBanking)</p>
     </div>
 
-    <form method="POST" action="{{ route('admission.public.store') }}" enctype="multipart/form-data" class="space-y-6">
+    <form method="POST" action="{{ isset($college) && $college?->slug ? route('admission.public.slug.store', $college->slug) : route('admission.public.store') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
+        <div class="hidden" aria-hidden="true">
+            <input type="text" name="website" value="" tabindex="-1" autocomplete="off">
+        </div>
         <div class="grid md:grid-cols-2 gap-4">
             <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Programme / Course *</label>
@@ -66,16 +71,29 @@
         </div>
 
         <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
-            <h3 class="text-sm font-semibold text-slate-800 mb-3">Aadhaar Details (Optional, with Consent)</h3>
+            <h3 class="text-sm font-semibold text-slate-800 mb-3">Aadhaar Verification (Last 4 Digits Only, with Consent)</h3>
             <div class="grid md:grid-cols-2 gap-4 items-center">
-                <input type="text" name="aadhaar_number" maxlength="12" placeholder="12-digit Aadhaar Number (Optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <input type="text" name="aadhaar_last4" maxlength="4" pattern="\d{4}" placeholder="Last 4 digits of Aadhaar (Optional)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
                 <label class="flex items-center gap-2 text-xs text-slate-600">
                     <input type="checkbox" name="aadhaar_consent" value="1" class="rounded border-slate-300">
-                    I voluntarily consent to share Aadhaar for student verification.
+                    I voluntarily consent to share the last 4 digits of my Aadhaar for verification.
                 </label>
             </div>
         </div>
 
+        @if(($college?->isSchool() ?? false) || ($currentCollege?->isSchool() ?? false))
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <h3 class="text-sm font-semibold text-slate-800 mb-3">Previous School &amp; Transfer Certificate Details</h3>
+            <div class="grid md:grid-cols-3 gap-4">
+                <input type="text" name="previous_school_name" placeholder="Previous School Name" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <input type="text" name="tc_number" placeholder="TC Number (if applicable)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                <div>
+                    <label class="block text-[11px] text-slate-600 mb-1">Birth Certificate / TC (PDF/Image)</label>
+                    <input type="file" name="birth_certificate" class="w-full text-xs">
+                </div>
+            </div>
+        </div>
+        @else
         <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
             <h3 class="text-sm font-semibold text-slate-800 mb-3">Academic Qualifications &amp; Entrance Exam</h3>
             <div class="grid md:grid-cols-3 gap-4">
@@ -87,6 +105,7 @@
                 <input type="number" step="0.01" name="entrance_score" placeholder="Entrance Score / Percentile" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
             </div>
         </div>
+        @endif
 
         <div class="grid md:grid-cols-2 gap-4">
             <div>

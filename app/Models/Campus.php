@@ -4,5 +4,10 @@ namespace App\Models;
 
 class Campus extends BaseModel
 {
-    public function colleges() { return $this->hasMany(College::class); }
+    protected static bool $tenantScoped = false;
+
+    public function colleges()
+    {
+        return $this->hasMany(College::class);
+    }
 }

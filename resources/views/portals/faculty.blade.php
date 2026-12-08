@@ -31,7 +31,6 @@
         <h3 class="text-sm font-semibold text-slate-900 mb-3">Apply for Leave</h3>
         <form method="POST" action="{{ route('portal.faculty.leave') }}" class="space-y-2.5 text-xs mb-4">
             @csrf
-            <input type="hidden" name="employee_id" value="{{ $faculty->id }}">
             <select name="leave_type" class="w-full rounded border border-slate-300 px-3 py-2"><option>Casual</option><option>Medical</option><option>Earned</option><option>Duty</option></select>
             <div class="grid grid-cols-2 gap-2">
                 <input type="date" name="from_date" required class="rounded border border-slate-300 px-3 py-2">

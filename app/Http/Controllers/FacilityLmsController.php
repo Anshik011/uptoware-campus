@@ -73,6 +73,49 @@ class FacilityLmsController extends Controller
         return back()->with('success', 'Hostel log/request recorded.');
     }
 
+    public function updateHostel(Request $request, Hostel $hostel): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'monthly_fee' => 'required|numeric|min:0',
+            'mess_fee' => 'required|numeric|min:0',
+        ]);
+        $hostel->update($data);
+
+        return back()->with('success', "Hostel {$hostel->name} updated.");
+    }
+
+    public function deleteHostel(Hostel $hostel): RedirectResponse
+    {
+        if (HostelAllocation::where('hostel_id', $hostel->id)->where('status', 'Active')->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete hostel with active student allocations.']);
+        }
+        $hostel->delete();
+
+        return back()->with('success', 'Hostel deleted.');
+    }
+
+    public function updateTransportRoute(Request $request, TransportRoute $route): RedirectResponse
+    {
+        $data = $request->validate([
+            'route_name' => 'required|string|max:255',
+            'monthly_fee' => 'required|numeric|min:0',
+        ]);
+        $route->update($data);
+
+        return back()->with('success', 'Transport route updated.');
+    }
+
+    public function deleteTransportRoute(TransportRoute $route): RedirectResponse
+    {
+        if (TransportAllocation::where('transport_route_id', $route->id)->where('status', 'Active')->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete transport route with active allocations.']);
+        }
+        $route->delete();
+
+        return back()->with('success', 'Transport route deleted.');
+    }
+
     // Module 15: Transport
     public function transport(): View
     {

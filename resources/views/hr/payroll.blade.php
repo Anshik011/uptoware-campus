@@ -14,12 +14,15 @@
         <button class="px-4 py-2 rounded bg-slate-800 text-white font-semibold">View Month</button>
     </form>
 
-    <form method="POST" action="{{ route('payroll.process') }}">
-        @csrf
-        <input type="hidden" name="month" value="{{ $month }}">
-        <input type="hidden" name="year" value="{{ $year }}">
-        <button class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Process Monthly Payroll ({{ $month }}/{{ $year }})</button>
-    </form>
+    <div class="flex items-center gap-2">
+        <a href="{{ route('payroll.export_register', ['month' => $month, 'year' => $year]) }}" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">CA/Tally Payroll CSV</a>
+        <form method="POST" action="{{ route('payroll.process') }}">
+            @csrf
+            <input type="hidden" name="month" value="{{ $month }}">
+            <input type="hidden" name="year" value="{{ $year }}">
+            <button class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Process Monthly Payroll ({{ $month }}/{{ $year }})</button>
+        </form>
+    </div>
 </div>
 
 <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">

@@ -10,6 +10,7 @@ use App\Models\NotificationLog;
 use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\Subject;
+use App\Services\IntegrationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +42,7 @@ class AttendanceController extends Controller
         $shortageList = $studentSummary->where('shortage', true);
         $employeeAttendances = EmployeeAttendance::with('employee')->whereDate('attendance_date', $date)->get();
         $employees = Employee::where('status', 'Active')->get();
-        $corrections = AttendanceCorrection::with('user')->latest()->get();
+        $corrections = AttendanceCorrection::with('user')->latest()->paginate(25)->withQueryString();
 
         return view('attendance.index', compact(
             'date',
@@ -85,6 +86,37 @@ class AttendanceController extends Controller
         return back()->with('success', 'Student attendance recorded via ' . $request->method . '.');
     }
 
+    public function markAllPresent(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'attendance_date' => 'required|date',
+            'class_section_id' => 'required|exists:class_sections,id',
+        ]);
+
+        $students = Student::where('class_section_id', $data['class_section_id'])
+            ->where('status', 'Active')
+            ->get();
+
+        foreach ($students as $stu) {
+            StudentAttendance::updateOrCreate(
+                [
+                    'student_id' => $stu->id,
+                    'subject_id' => null,
+                    'attendance_date' => $data['attendance_date'],
+                ],
+                [
+                    'college_id' => $stu->college_id,
+                    'class_section_id' => $data['class_section_id'],
+                    'status' => 'Present',
+                    'method' => 'Manual',
+                    'marked_by' => Auth::id(),
+                ]
+            );
+        }
+
+        return back()->with('success', "Marked {$students->count()} student(s) Present for homeroom attendance.");
+    }
+
     public function markEmployeeAttendance(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -104,7 +136,7 @@ class AttendanceController extends Controller
         return back()->with('success', 'Faculty/Staff attendance logged.');
     }
 
-    public function sendShortageAlerts(): RedirectResponse
+    public function sendShortageAlerts(IntegrationService $integrations): RedirectResponse
     {
         $students = Student::with(['attendances', 'guardians'])->where('status', 'Active')->get();
         $count = 0;
@@ -116,20 +148,19 @@ class AttendanceController extends Controller
 
             if ($pct < 75.0) {
                 $guardian = $stu->guardians->first();
-                NotificationLog::create([
-                    'recipient_name' => $guardian?->name ?? $stu->full_name,
-                    'recipient_contact' => $guardian?->phone ?? $stu->phone,
-                    'channel' => 'SMS',
-                    'subject' => 'Attendance Shortage Alert (<75%)',
-                    'message' => "Alert: {$stu->full_name} ({$stu->unique_student_id}) has {$pct}% attendance. Minimum 75% required for End-Sem Exams.",
-                    'status' => 'Sent',
-                    'sent_at' => now(),
-                ]);
+                $integrations->sendNotification(
+                    $stu->college_id,
+                    $guardian?->name ?? $stu->full_name,
+                    $guardian?->phone ?? $stu->phone,
+                    'WhatsApp',
+                    'Attendance Shortage Alert (<75%)',
+                    "Alert: {$stu->full_name} ({$stu->unique_student_id}) has {$pct}% attendance. Minimum 75% required for End-Sem Exams."
+                );
                 $count++;
             }
         }
 
-        return back()->with('success', "Attendance shortage alerts sent to {$count} students/parents.");
+        return back()->with('success', "Attendance shortage alerts processed for {$count} students/parents.");
     }
 
     public function updateCorrection(Request $request, AttendanceCorrection $correction): RedirectResponse

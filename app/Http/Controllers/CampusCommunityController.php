@@ -11,6 +11,7 @@ use App\Models\Department;
 use App\Models\NotificationLog;
 use App\Models\ResearchRecord;
 use App\Models\Student;
+use App\Services\IntegrationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -113,14 +114,14 @@ class CampusCommunityController extends Controller
     // Module 29: Communication & Notifications
     public function communication(): View
     {
-        $announcements = Announcement::with(['department', 'creator'])->latest()->get();
-        $logs = NotificationLog::latest()->take(50)->get();
+        $announcements = Announcement::with(['department', 'creator'])->latest()->paginate(25, ['*'], 'ann_page')->withQueryString();
+        $logs = NotificationLog::latest()->paginate(25, ['*'], 'logs_page')->withQueryString();
         $departments = Department::all();
 
         return view('community.communication', compact('announcements', 'logs', 'departments'));
     }
 
-    public function storeAnnouncement(Request $request): RedirectResponse
+    public function storeAnnouncement(Request $request, IntegrationService $integrations): RedirectResponse
     {
         $data = $request->validate([
             'title' => 'required|string|max:255',
@@ -137,15 +138,15 @@ class CampusCommunityController extends Controller
         if ($data['channel'] !== 'Portal') {
             $students = Student::where('status', 'Active')->take(10)->get();
             foreach ($students as $stu) {
-                NotificationLog::create([
-                    'recipient_name' => $stu->full_name,
-                    'recipient_contact' => $data['channel'] === 'Email' ? $stu->email : $stu->phone,
-                    'channel' => $data['channel'],
-                    'subject' => $data['title'],
-                    'message' => $data['message'],
-                    'status' => 'Sent',
-                    'sent_at' => now(),
-                ]);
+                $contact = $data['channel'] === 'Email' ? $stu->email : $stu->phone;
+                $integrations->sendNotification(
+                    $stu->college_id,
+                    $stu->full_name,
+                    $contact,
+                    $data['channel'],
+                    $data['title'],
+                    $data['message']
+                );
             }
         }
 
