@@ -141,4 +141,23 @@ class Phase3SchoolModeTest extends TestCase
             ->assertSee('Previous School Name')
             ->assertDontSee('Class 12 Board');
     }
+
+    public function test_demo_credentials_panel_is_env_gated_on_login_page(): void
+    {
+        config(['app.demo_mode' => false]);
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertDontSee('demo-accounts-panel')
+            ->assertDontSee('superadmin@uptoware.com')
+            ->assertDontSee('fillDemoAccount');
+
+        config(['app.demo_mode' => true]);
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('demo-accounts-panel')
+            ->assertSee('superadmin@uptoware.com')
+            ->assertSee('school.teacher@campus.uptoware.com')
+            ->assertSee('school.parent@campus.uptoware.com')
+            ->assertSee('fillDemoAccount');
+    }
 }

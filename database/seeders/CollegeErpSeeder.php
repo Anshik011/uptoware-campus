@@ -845,6 +845,16 @@ class CollegeErpSeeder extends Seeder
             'phone' => '9845088888',
         ]);
 
+        $schoolTeacherUser = User::create([
+            'name' => 'Ms. Sunita Kulkarni (Teacher)',
+            'email' => 'school.teacher@campus.uptoware.com',
+            'password' => $password,
+            'role_id' => $roles['faculty']->id,
+            'campus_id' => $northCampus->id,
+            'college_id' => $collegeArts->id,
+            'phone' => '9845088890',
+        ]);
+
         $schoolStudentUser = User::create([
             'name' => 'Kabir Joshi',
             'email' => 'school.student@campus.uptoware.com',
@@ -853,6 +863,32 @@ class CollegeErpSeeder extends Seeder
             'campus_id' => $northCampus->id,
             'college_id' => $collegeArts->id,
             'phone' => '9845088889',
+        ]);
+
+        $schoolParentUser = User::create([
+            'name' => 'Mr. Arvind Joshi (Parent)',
+            'email' => 'school.parent@campus.uptoware.com',
+            'password' => $password,
+            'role_id' => $roles['parent']->id,
+            'campus_id' => $northCampus->id,
+            'college_id' => $collegeArts->id,
+            'phone' => '9845088891',
+        ]);
+
+        Employee::create([
+            'user_id' => $schoolTeacherUser->id,
+            'college_id' => $collegeArts->id,
+            'department_id' => null,
+            'staff_id' => 'TCH-101',
+            'full_name' => 'Ms. Sunita Kulkarni',
+            'email' => 'school.teacher@campus.uptoware.com',
+            'phone' => '9845088890',
+            'employee_type' => 'Faculty',
+            'designation' => 'Senior TGT Mathematics',
+            'qualification' => 'M.Sc., B.Ed.',
+            'experience_years' => 7,
+            'joining_date' => '2020-06-01',
+            'basic_salary' => 42000,
         ]);
 
         $schoolClasses = [];
@@ -911,6 +947,17 @@ class CollegeErpSeeder extends Seeder
             'category' => 'General',
             'admission_date' => '2026-04-01',
             'status' => 'Active',
+        ]);
+
+        StudentGuardian::create([
+            'student_id' => $schoolStu->id,
+            'parent_user_id' => $schoolParentUser->id,
+            'relation' => 'Father',
+            'name' => 'Mr. Arvind Joshi',
+            'phone' => '9845088891',
+            'email' => 'school.parent@campus.uptoware.com',
+            'occupation' => 'Architect',
+            'annual_income' => 1200000,
         ]);
 
         FeeStructure::create([
