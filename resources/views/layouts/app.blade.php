@@ -21,8 +21,8 @@
     <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-300 ease-in-out -translate-x-full">
-        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 flex-shrink-0">
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full" style="transform: translateX(-100%)">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
                 <div>
@@ -38,7 +38,7 @@
         @php($roleSlug = auth()->user()->role?->slug)
         @php($isAdmin = in_array($roleSlug, ['super_admin', 'institution_admin'], true))
         @php($isSchool = $terms['is_school'] ?? false)
-        <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm">
+        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm">
             @if($isAdmin)
             <div>
                 <div class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Overview</div>
