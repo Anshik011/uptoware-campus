@@ -139,7 +139,7 @@
         <!-- Header -->
         <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <button @click="sidebarOpen = !sidebarOpen" class="md:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Toggle navigation" aria-expanded="false" :aria-expanded="sidebarOpen.toString()">
+                <button @click.stop="sidebarOpen = !sidebarOpen" class="md:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Toggle navigation" aria-expanded="false" :aria-expanded="sidebarOpen.toString()">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 @if($currentCollege?->logo_path)
