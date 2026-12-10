@@ -13,16 +13,93 @@
             body { background: #fff !important; }
             .print-full { width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
         }
+
+        /* ===== Sidebar & Layout Fixes (guaranteed, no Tailwind dependency) ===== */
+
+        /* Desktop: sidebar fixed, main content offset */
+        @media (min-width: 1024px) {
+            #app-sidebar {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 260px !important;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                transform: translateX(0) !important;
+                z-index: 100 !important;
+                display: flex !important;
+                flex-direction: column !important;
+            }
+            #main-content-wrapper {
+                margin-left: 260px !important;
+                width: calc(100% - 260px) !important;
+            }
+            #sidebar-open-btn,
+            #sidebar-close-btn {
+                display: none !important;
+            }
+            #sidebar-backdrop {
+                display: none !important;
+            }
+        }
+
+        /* Mobile: sidebar off-canvas, main content full width */
+        @media (max-width: 1023px) {
+            #app-sidebar {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 260px !important;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                z-index: 1000 !important;
+                transform: translateX(-100%) !important;
+                transition: transform 0.2s ease !important;
+                display: flex !important;
+                flex-direction: column !important;
+            }
+            #app-sidebar.sidebar-open {
+                transform: translateX(0) !important;
+            }
+            #main-content-wrapper {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            #sidebar-backdrop {
+                display: none !important;
+                position: fixed !important;
+                inset: 0 !important;
+                background: rgba(0,0,0,0.5) !important;
+                z-index: 999 !important;
+            }
+            #sidebar-backdrop.active {
+                display: block !important;
+            }
+        }
+
+        /* Sidebar internal scrolling - works both desktop & mobile */
+        #app-sidebar {
+            overflow: hidden !important;
+        }
+        #sidebar-nav {
+            flex: 1 !important;
+            overflow-y: auto !important;
+            min-height: 0 !important;
+            overscroll-behavior: contain !important;
+        }
+        #sidebar-header {
+            flex-shrink: 0 !important;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
 <div class="min-h-screen flex relative">
     <!-- Backdrop for mobile drawer -->
-    <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden" onclick="closeSidebar()"></div>
+    <div id="sidebar-backdrop" class="lg:hidden"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full lg:static lg:translate-x-0 overflow-y-auto">
-        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+    <aside id="app-sidebar" class="no-print bg-slate-900 text-slate-200 flex-shrink-0">
+        <div id="sidebar-header" class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
                 <div>
@@ -30,7 +107,7 @@
                     <div class="text-[11px] text-slate-400">{{ $currentCollege?->name ?? 'by Uptoware Technologies' }}</div>
                 </div>
             </div>
-            <button onclick="closeSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800" aria-label="Close navigation">
+            <button id="sidebar-close-btn" onclick="closeSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800" aria-label="Close navigation">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -38,7 +115,7 @@
         @php($roleSlug = auth()->user()->role?->slug)
         @php($isAdmin = in_array($roleSlug, ['super_admin', 'institution_admin'], true))
         @php($isSchool = $terms['is_school'] ?? false)
-        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm">
+        <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm">
             @if($isAdmin)
             <div>
                 <div class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Overview</div>
@@ -134,12 +211,12 @@
         </nav>
     </aside>
 
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col min-w-0">
+    <!-- Main Content Wrapper -->
+    <div id="main-content-wrapper" class="flex-1 flex flex-col min-w-0">
         <!-- Header -->
         <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <button onclick="toggleSidebar(event)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 lg:hidden" aria-label="Toggle navigation" aria-expanded="false">
+                <button id="sidebar-open-btn" onclick="openSidebar()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 lg:hidden" aria-label="Toggle navigation" aria-expanded="false">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 @if($currentCollege?->logo_path)
@@ -220,28 +297,20 @@
 </div>
 
 <script>
-    function toggleSidebar(event) {
-        if (event) event.stopPropagation();
-        var sidebar = document.getElementById('sidebar');
-        var backdrop = document.getElementById('sidebarBackdrop');
-        var isOpen = !sidebar.classList.contains('-translate-x-full');
-
-        if (isOpen) {
-            closeSidebar();
-        } else {
-            sidebar.classList.remove('-translate-x-full');
-            sidebar.classList.add('translate-x-0');
-            backdrop.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
+    // Vanilla JS only - no Alpine, no Tailwind class toggling
+    function openSidebar() {
+        var sidebar = document.getElementById('app-sidebar');
+        var backdrop = document.getElementById('sidebar-backdrop');
+        if (sidebar) sidebar.classList.add('sidebar-open');
+        if (backdrop) backdrop.classList.add('active');
+        document.body.style.overflow = 'hidden';
     }
 
     function closeSidebar() {
-        var sidebar = document.getElementById('sidebar');
-        var backdrop = document.getElementById('sidebarBackdrop');
-        sidebar.classList.remove('translate-x-0');
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
+        var sidebar = document.getElementById('app-sidebar');
+        var backdrop = document.getElementById('sidebar-backdrop');
+        if (sidebar) sidebar.classList.remove('sidebar-open');
+        if (backdrop) backdrop.classList.remove('active');
         document.body.style.overflow = '';
     }
 
@@ -249,6 +318,12 @@
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') closeSidebar();
     });
+
+    // Close on backdrop click
+    var backdrop = document.getElementById('sidebar-backdrop');
+    if (backdrop) {
+        backdrop.addEventListener('click', closeSidebar);
+    }
 </script>
 </body>
 </html>
