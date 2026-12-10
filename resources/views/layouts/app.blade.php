@@ -15,13 +15,13 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden" x-data="sidebar">
 <div class="min-h-screen flex relative">
     <!-- Backdrop for mobile drawer -->
-    <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden"></div>
+    <div x-show="open" @click="close()" x-transition.opacity class="fixed inset-0 z-40 bg-black/50 lg:hidden"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full">
+    <aside :class="open ? 'translate-x-0' : '-translate-x-full'" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 overflow-y-auto">
         <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
@@ -30,7 +30,7 @@
                     <div class="text-[11px] text-slate-400">{{ $currentCollege?->name ?? 'by Uptoware Technologies' }}</div>
                 </div>
             </div>
-            <button onclick="closeSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800">
+            <button @click="close()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800" aria-label="Close navigation">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -135,11 +135,11 @@
     </aside>
 
     <!-- Main Content -->
-    <div id="mainContent" class="flex-1 flex flex-col min-w-0" onclick="closeSidebar()">
+    <div class="flex-1 flex flex-col min-w-0">
         <!-- Header -->
         <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <button onclick="toggleSidebar(event)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Toggle navigation" aria-expanded="false">
+                <button @click="toggle($event)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 lg:hidden" aria-label="Toggle navigation" :aria-expanded="open">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 @if($currentCollege?->logo_path)
@@ -218,30 +218,5 @@
         </main>
     </div>
 </div>
-
-<script>
-    function toggleSidebar(event) {
-        if (event) event.stopPropagation();
-        var sidebar = document.getElementById('sidebar');
-        var backdrop = document.getElementById('sidebarBackdrop');
-        var isOpen = !sidebar.classList.contains('-translate-x-full');
-
-        if (isOpen) {
-            closeSidebar();
-        } else {
-            sidebar.classList.remove('-translate-x-full');
-            sidebar.classList.add('translate-x-0');
-            backdrop.classList.remove('hidden');
-        }
-    }
-
-    function closeSidebar() {
-        var sidebar = document.getElementById('sidebar');
-        var backdrop = document.getElementById('sidebarBackdrop');
-        sidebar.classList.remove('translate-x-0');
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-    }
-</script>
 </body>
 </html>
