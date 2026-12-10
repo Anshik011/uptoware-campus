@@ -15,16 +15,24 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased">
-<div class="min-h-screen flex">
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden" x-data="{ sidebarOpen: false }">
+<div class="min-h-screen flex relative">
+    <!-- Backdrop for mobile drawer -->
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" x-transition.opacity class="fixed inset-0 z-40 bg-black/50 lg:hidden"></div>
+
     <!-- Sidebar -->
-    <aside class="no-print w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col">
-        <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-3">
-            <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
-            <div>
-                <div class="text-lg font-bold tracking-tight text-white leading-tight">Uptoware <span class="text-amber-400">Campus</span></div>
-                <div class="text-[11px] text-slate-400">{{ $currentCollege?->name ?? 'by Uptoware Technologies' }}</div>
+    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 overflow-y-auto">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
+                <div>
+                    <div class="text-lg font-bold tracking-tight text-white leading-tight">Uptoware <span class="text-amber-400">Campus</span></div>
+                    <div class="text-[11px] text-slate-400">{{ $currentCollege?->name ?? 'by Uptoware Technologies' }}</div>
+                </div>
             </div>
+            <button @click="sidebarOpen = false" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
         </div>
 
         @php($roleSlug = auth()->user()->role?->slug)
@@ -131,6 +139,9 @@
         <!-- Header -->
         <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
+                <button @click="sidebarOpen = !sidebarOpen" class="md:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Toggle navigation" aria-expanded="false" :aria-expanded="sidebarOpen.toString()">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
                 @if($currentCollege?->logo_path)
                     <img src="{{ asset($currentCollege->logo_path) }}" alt="{{ $currentCollege->name }}" class="h-8 w-8 rounded object-cover">
                 @endif
