@@ -21,8 +21,8 @@
     <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 ease-in-out overflow-y-scroll max-h-screen -translate-x-full scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-slate-900 -translate-x-full" style="transform: translateX(-100%)">
-        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-300 ease-in-out -translate-x-full">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 flex-shrink-0">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
                 <div>
@@ -38,7 +38,7 @@
         @php($roleSlug = auth()->user()->role?->slug)
         @php($isAdmin = in_array($roleSlug, ['super_admin', 'institution_admin'], true))
         @php($isSchool = $terms['is_school'] ?? false)
-        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm">
+        <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm">
             @if($isAdmin)
             <div>
                 <div class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Overview</div>
@@ -224,21 +224,23 @@
         if (event) event.stopPropagation();
         var sidebar = document.getElementById('sidebar');
         var backdrop = document.getElementById('sidebarBackdrop');
-        var isOpen = sidebar.style.transform === 'translateX(0px)' || sidebar.style.transform === 'translateX(0)';
+        var isOpen = !sidebar.classList.contains('-translate-x-full');
 
         if (isOpen) {
             closeSidebar();
         } else {
-            sidebar.style.transform = 'translateX(0)';
-            backdrop.style.display = 'block';
+            sidebar.classList.remove('-translate-x-full');
+            sidebar.classList.add('translate-x-0');
+            backdrop.classList.remove('hidden');
         }
     }
 
     function closeSidebar() {
         var sidebar = document.getElementById('sidebar');
         var backdrop = document.getElementById('sidebarBackdrop');
-        sidebar.style.transform = 'translateX(-100%)';
-        backdrop.style.display = 'none';
+        sidebar.classList.remove('translate-x-0');
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
     }
 </script>
 </body>
