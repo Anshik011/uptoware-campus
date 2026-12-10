@@ -18,7 +18,7 @@
 <body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
 <div class="min-h-screen flex relative">
     <!-- Backdrop for mobile drawer -->
-    <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden"></div>
+    <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden" onclick="closeSidebar()"></div>
 
     <!-- Sidebar -->
     <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full lg:static lg:translate-x-0 overflow-y-auto">
