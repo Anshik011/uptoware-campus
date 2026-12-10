@@ -21,7 +21,7 @@
     <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 overflow-y-auto -translate-x-full">
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out overflow-y-auto -translate-x-full lg:static">
         <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
@@ -139,7 +139,7 @@
         <!-- Header -->
         <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <button onclick="toggleSidebar(event)" class="md:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Toggle navigation" aria-expanded="false">
+                <button onclick="toggleSidebar(event)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" aria-label="Toggle navigation" aria-expanded="false">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 @if($currentCollege?->logo_path)
@@ -224,23 +224,21 @@
         if (event) event.stopPropagation();
         var sidebar = document.getElementById('sidebar');
         var backdrop = document.getElementById('sidebarBackdrop');
-        var isOpen = !sidebar.classList.contains('-translate-x-full');
+        var isOpen = sidebar.style.transform === 'translateX(0px)' || sidebar.style.transform === 'translateX(0)';
 
         if (isOpen) {
             closeSidebar();
         } else {
-            sidebar.classList.remove('-translate-x-full');
-            sidebar.classList.add('translate-x-0');
-            backdrop.classList.remove('hidden');
+            sidebar.style.transform = 'translateX(0)';
+            backdrop.style.display = 'block';
         }
     }
 
     function closeSidebar() {
         var sidebar = document.getElementById('sidebar');
         var backdrop = document.getElementById('sidebarBackdrop');
-        sidebar.classList.remove('translate-x-0');
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
+        sidebar.style.transform = 'translateX(-100%)';
+        backdrop.style.display = 'none';
     }
 </script>
 </body>
