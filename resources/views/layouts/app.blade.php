@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Uptoware Campus') — Uptoware Campus by Uptoware Technologies</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css'])
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         @media print {
@@ -15,13 +15,13 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden" x-data="sidebar">
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
 <div class="min-h-screen flex relative">
     <!-- Backdrop for mobile drawer -->
-    <div x-show="open" @click="close()" x-transition.opacity class="fixed inset-0 z-40 bg-black/50 lg:hidden"></div>
+    <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-black/50 lg:hidden hidden"></div>
 
     <!-- Sidebar -->
-    <aside :class="open ? 'translate-x-0' : '-translate-x-full'" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 overflow-y-auto">
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full lg:static lg:translate-x-0 overflow-y-auto">
         <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <img src="{{ asset('images/uptoware-icon.png') }}" alt="Uptoware" class="h-8 w-8 rounded-lg flex-shrink-0">
@@ -30,7 +30,7 @@
                     <div class="text-[11px] text-slate-400">{{ $currentCollege?->name ?? 'by Uptoware Technologies' }}</div>
                 </div>
             </div>
-            <button @click="close()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800" aria-label="Close navigation">
+            <button onclick="closeSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800" aria-label="Close navigation">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -139,7 +139,7 @@
         <!-- Header -->
         <header class="no-print bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <button @click="toggle($event)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 lg:hidden" aria-label="Toggle navigation" :aria-expanded="open">
+                <button onclick="toggleSidebar(event)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 lg:hidden" aria-label="Toggle navigation" aria-expanded="false">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 @if($currentCollege?->logo_path)
@@ -218,5 +218,37 @@
         </main>
     </div>
 </div>
+
+<script>
+    function toggleSidebar(event) {
+        if (event) event.stopPropagation();
+        var sidebar = document.getElementById('sidebar');
+        var backdrop = document.getElementById('sidebarBackdrop');
+        var isOpen = !sidebar.classList.contains('-translate-x-full');
+
+        if (isOpen) {
+            closeSidebar();
+        } else {
+            sidebar.classList.remove('-translate-x-full');
+            sidebar.classList.add('translate-x-0');
+            backdrop.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function closeSidebar() {
+        var sidebar = document.getElementById('sidebar');
+        var backdrop = document.getElementById('sidebarBackdrop');
+        sidebar.classList.remove('translate-x-0');
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeSidebar();
+    });
+</script>
 </body>
 </html>
